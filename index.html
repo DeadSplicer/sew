@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Stitch Sequencer — Baby Lock Brilliant BL220B</title>
+<style>
+  :root{
+    --paper:#f7f4ed;        /* warm booklet paper */
+    --card:#ffffff;
+    --ink:#36332e;          /* glyph gray, like the chart letters */
+    --ink-soft:#807a6f;
+    --line:#e7e1d4;
+    --ribbon:#ef9a2c;       /* the orange numbered bar */
+    --ribbon-deep:#d9831a;
+    --ribbon-text:#ffffff;
+    --bad:#c4452f;
+    --bad-bg:#fbeae6;
+    --ok:#2f7d4f;
+    --focus:#1f6feb;
+    --mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--paper);
+    color:var(--ink);
+    font-family:var(--sans);
+    line-height:1.5;
+    -webkit-text-size-adjust:100%;
+    padding:max(16px,env(safe-area-inset-top)) 16px calc(40px + env(safe-area-inset-bottom));
+  }
+  .wrap{max-width:680px;margin:0 auto}
+
+  /* Header */
+  header{margin:8px 0 22px}
+  .eyebrow{
+    display:inline-block;font-family:var(--mono);font-size:12px;letter-spacing:.12em;
+    text-transform:uppercase;color:var(--ribbon-text);background:var(--ribbon);
+    padding:4px 10px;border-radius:999px;
+  }
+  h1{
+    font-size:clamp(28px,7vw,40px);line-height:1.05;margin:14px 0 6px;
+    font-weight:800;letter-spacing:-.01em;
+  }
+  .sub{color:var(--ink-soft);margin:0;font-size:15px}
+
+  /* Card */
+  .card{
+    background:var(--card);border:1px solid var(--line);border-radius:16px;
+    padding:18px;margin:16px 0;box-shadow:0 1px 0 rgba(0,0,0,.02),0 10px 30px -24px rgba(0,0,0,.4);
+  }
+  label.field-label{display:block;font-weight:700;font-size:14px;margin-bottom:8px}
+  textarea{
+    width:100%;min-height:96px;resize:vertical;border:1.5px solid var(--line);
+    border-radius:12px;padding:12px 14px;font-family:var(--sans);font-size:17px;
+    color:var(--ink);background:#fffdf8;line-height:1.4;
+  }
+  textarea:focus-visible{outline:none;border-color:var(--ribbon);box-shadow:0 0 0 3px rgba(239,154,44,.25)}
+
+  .controls{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-top:12px}
+  .toggle{display:inline-flex;align-items:center;gap:9px;font-size:14px;color:var(--ink-soft);cursor:pointer;user-select:none}
+  .toggle input{width:18px;height:18px;accent-color:var(--ribbon);cursor:pointer}
+  .count{font-family:var(--mono);font-size:13px;color:var(--ink-soft);margin-left:auto}
+  .count b{color:var(--ink)}
+
+  /* Output */
+  .out-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:14px}
+  .out-head h2{font-size:16px;margin:0}
+  .empty{color:var(--ink-soft);font-size:15px;padding:8px 0}
+
+  .ribbon{display:flex;flex-direction:column;gap:18px}
+  .line{display:flex;flex-wrap:wrap;align-items:flex-end;gap:6px 4px}
+  .word{display:inline-flex;align-items:flex-end;gap:5px;padding:2px 0}
+  .cell{display:flex;flex-direction:column;align-items:center;gap:6px;animation:rise .22s ease both}
+  .cell .num{
+    font-family:var(--mono);font-weight:700;font-size:13px;color:var(--ribbon-text);
+    background:var(--ribbon);border-radius:7px;padding:3px 7px;min-width:30px;text-align:center;
+    box-shadow:inset 0 -2px 0 rgba(0,0,0,.08);
+  }
+  .cell .glyph{
+    font-size:30px;font-weight:600;color:var(--ink);line-height:1;
+    min-width:26px;text-align:center;
+  }
+  .gap{
+    align-self:stretch;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;
+    gap:6px;margin:0 4px;
+  }
+  .gap .sp-label{font-family:var(--mono);font-size:10px;letter-spacing:.08em;color:var(--ink-soft);text-transform:uppercase}
+  .gap .sp-bar{width:2px;height:30px;border-left:2px dashed var(--line);}
+
+  /* Plain sequence + copy */
+  .seq-block{margin-top:18px;border-top:1px dashed var(--line);padding-top:16px;display:none}
+  .seq-block.show{display:block}
+  .seq-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}
+  .seq-row h3{font-size:13px;margin:0;color:var(--ink-soft);font-weight:700;letter-spacing:.02em}
+  .copy-btn{
+    border:1.5px solid var(--ribbon);background:var(--ribbon);color:#fff;font-weight:700;
+    font-size:14px;border-radius:10px;padding:8px 14px;cursor:pointer;font-family:var(--sans);
+  }
+  .copy-btn:active{transform:translateY(1px)}
+  .copy-btn.copied{background:var(--ok);border-color:var(--ok)}
+  .copy-btn:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+  .seq{
+    font-family:var(--mono);font-size:15px;background:#fffdf8;border:1px solid var(--line);
+    border-radius:10px;padding:12px 14px;white-space:pre-wrap;word-break:break-word;color:var(--ink);
+  }
+  .seq .slash{color:var(--ribbon-deep);font-weight:700}
+
+  /* Error */
+  .error{
+    display:none;border:1.5px solid var(--bad);background:var(--bad-bg);color:var(--bad);
+    border-radius:12px;padding:14px;margin-top:4px;
+  }
+  .error.show{display:block}
+  .error b{display:block;margin-bottom:6px;font-size:15px}
+  .error p{margin:0 0 10px;font-size:14px;color:#7e3322}
+  .bad-chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{
+    font-family:var(--mono);background:#fff;border:1.5px solid var(--bad);color:var(--bad);
+    border-radius:8px;padding:4px 10px;font-size:15px;font-weight:700;
+  }
+
+  /* Reference */
+  details{margin-top:16px}
+  summary{
+    cursor:pointer;font-weight:700;font-size:15px;padding:12px 0;list-style:none;
+    display:flex;align-items:center;gap:8px;
+  }
+  summary::-webkit-details-marker{display:none}
+  summary .tw{transition:transform .2s ease;color:var(--ribbon-deep)}
+  details[open] summary .tw{transform:rotate(90deg)}
+  .ref-grid{
+    display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:8px;margin-top:6px;
+  }
+  .ref-cell{display:flex;flex-direction:column;align-items:center;gap:5px;padding:6px 2px;border:1px solid var(--line);border-radius:10px;background:#fffdf8}
+  .ref-cell .num{font-family:var(--mono);font-weight:700;font-size:12px;color:#fff;background:var(--ribbon);border-radius:6px;padding:2px 6px;min-width:26px;text-align:center}
+  .ref-cell .glyph{font-size:22px;color:var(--ink);line-height:1}
+
+  footer{color:var(--ink-soft);font-size:13px;margin-top:22px;line-height:1.6}
+  footer code{font-family:var(--mono);background:#fff;border:1px solid var(--line);border-radius:5px;padding:1px 5px}
+
+  @keyframes rise{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+  @media (prefers-reduced-motion:reduce){
+    .cell{animation:none}
+    summary .tw{transition:none}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <span class="eyebrow">Baby Lock Brilliant · BL220B</span>
+    <h1>Stitch Sequencer</h1>
+    <p class="sub">Convert text into the exact stitch numbers for the Baby Lock Brilliant BL220B, shown in entry order.</p>
+  </header>
+
+  <section class="card">
+    <label class="field-label" for="input">Type your text</label>
+    <textarea id="input" placeholder="Type here" autocapitalize="characters" autocomplete="off" spellcheck="false"></textarea>
+    <div class="controls">
+      <label class="toggle"><input type="checkbox" id="pad" checked> Show as 2 digits (01–80)</label>
+      <span class="count" id="count"></span>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="out-head">
+      <h2>Stitch order</h2>
+    </div>
+
+    <div class="error" id="error" role="alert" aria-live="assertive">
+      <b>Unsupported characters detected</b>
+      <p>The BL220B cannot stitch the highlighted characters. Remove them to generate the sequence. Spaces are permitted and skipped automatically.</p>
+      <div class="bad-chips" id="badChips"></div>
+    </div>
+
+    <div id="empty" class="empty">Enter text above to generate the stitch sequence.</div>
+    <div class="ribbon" id="ribbon" aria-live="polite"></div>
+
+    <div class="seq-block" id="seqBlock">
+      <div class="seq-row">
+        <h3>Numbers only</h3>
+        <button class="copy-btn" id="copyBtn" type="button">Copy numbers</button>
+      </div>
+      <div class="seq" id="seq"></div>
+    </div>
+
+    <details>
+      <summary><span class="tw">▶</span> Full character chart (1–80)</summary>
+      <div class="ref-grid" id="refGrid"></div>
+    </details>
+  </section>
+
+  <footer>
+    <p>Spaces carry no stitch number. Each gap marked <b>space</b> indicates where to skip a stitch or insert a straight stitch to cut apart later. Lowercase text is converted to capitals automatically, as the machine stitches capital letters only.</p>
+    <p>Letters, numerals, and standard punctuation (1&ndash;62) follow the BL220B character chart exactly. The decorative quotation marks and accented characters (63&ndash;80) appear less often; verify them against the machine's printed chart before stitching. A typed straight quotation mark maps to 65 (double) or 66 (single).</p>
+  </footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  // Canonical glyph for each chart number 1..80 (index 0 unused).
+  var CHART = [ "",
+    "A","B","C","D","E","F","G","H","I","J","K","L","M","N","O","P","Q","R","S","T","U","V","W","X","Y","Z", // 1-26
+    "0","1","2","3","4","5","6","7","8","9",                                                                  // 27-36
+    "#","%","\u2212","+","\u00D7","\u00F7","=","\u2217",".",",","&","?","!","@","\u27E8","\u27E9",            // 37-52
+    "(",")","[","]","/","\\","~","\u00A9","\u00AE","\u2122",                                                   // 53-62
+    "\u201C","\u201D","\u0022","\u0027","\u2018","\u2019",                                                     // 63-68: open/close double, straight double, single, open/close single
+    "_",                                                                                                       // 69
+    "\u00C4","\u00C5","\u00C6","\u00C7","\u00D0","\u00D1","\u00D6","\u00D8","\u0152",                          // 70-78
+    "\u00DC","\u00DF"                                                                                          // 79-80
+  ];
+
+  // Input character -> chart number. Map handles every key a person can realistically type.
+  var MAP = new Map();
+  // Letters
+  "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").forEach(function(c,i){ MAP.set(c, i+1); });
+  // Digits
+  "0123456789".split("").forEach(function(c,i){ MAP.set(c, i+27); });
+  // Row 2 symbols
+  var row2 = [["#",37],["%",38],["-",39],["\u2212",39],["+",40],["\u00D7",41],["\u00F7",42],
+              ["=",43],["*",44],["\u2217",44],[".",45],[",",46],["&",47],["?",48],["!",49],
+              ["@",50],["<",51],["\u27E8",51],[">",52],["\u27E9",52]];
+  // Row 3 symbols + quotes
+  var row3 = [["(",53],[")",54],["[",55],["]",56],["/",57],["\\",58],["~",59],
+              ["\u00A9",60],["\u00AE",61],["\u2122",62],
+              ['"',65],["\u201C",63],["\u201D",64],
+              ["'",66],["\u2018",67],["\u2019",68],
+              ["_",69]];
+  // Accented capitals + lowercase variants
+  var acc = [["\u00C4",70],["\u00E4",70],["\u00C5",71],["\u00E5",71],["\u00C6",72],["\u00E6",72],
+             ["\u00C7",73],["\u00E7",73],["\u00D0",74],["\u00F0",74],["\u00D1",75],["\u00F1",75],
+             ["\u00D6",76],["\u00F6",76],["\u00D8",77],["\u00F8",77],["\u0152",78],["\u0153",78],
+             ["\u00DC",79],["\u00FC",79],["\u00DF",80]];
+  [row2,row3,acc].forEach(function(set){ set.forEach(function(p){ MAP.set(p[0],p[1]); }); });
+
+  function codeFor(ch){
+    if (MAP.has(ch)) return MAP.get(ch);
+    var up = ch.toUpperCase();
+    if (up.length === 1 && MAP.has(up)) return MAP.get(up);
+    return null;
+  }
+
+  var input   = document.getElementById("input");
+  var padBox  = document.getElementById("pad");
+  var ribbon  = document.getElementById("ribbon");
+  var empty   = document.getElementById("empty");
+  var errorEl = document.getElementById("error");
+  var badChips= document.getElementById("badChips");
+  var seqBlock= document.getElementById("seqBlock");
+  var seqEl   = document.getElementById("seq");
+  var copyBtn = document.getElementById("copyBtn");
+  var countEl = document.getElementById("count");
+
+  function fmt(n){ return padBox.checked && n < 10 ? "0"+n : String(n); }
+
+  // Readable label for an invalid character (so control chars don't render blank).
+  function showBad(ch){
+    var cp = ch.codePointAt(0);
+    if (cp < 32 || cp === 127) return "\u2423"; // shouldn't happen (whitespace handled), fallback
+    return ch;
+  }
+
+  function clearNode(n){ while(n.firstChild) n.removeChild(n.firstChild); }
+
+  function render(){
+    var text = input.value;
+    clearNode(ribbon);
+    clearNode(badChips);
+    errorEl.classList.remove("show");
+    seqBlock.classList.remove("show");
+
+    if (text.trim() === ""){
+      empty.style.display = "block";
+      countEl.textContent = "";
+      return;
+    }
+    empty.style.display = "none";
+
+    // Split into lines, then words; collect any invalid (non-space) characters.
+    var lines = text.replace(/\r\n?/g,"\n").split("\n");
+    var bad = new Map(); // char -> true (unique)
+    var model = [];      // [ [ {glyph,code}... ]  (a word) , null(=space) , ... ] per line
+
+    lines.forEach(function(line){
+      var lineModel = [];
+      var tokens = line.split(/[ \t]+/); // whitespace becomes word separators
+      tokens.forEach(function(tok, ti){
+        if (ti > 0) lineModel.push(null); // a gap between tokens
+        if (tok === "") return;
+        var word = [];
+        Array.from(tok).forEach(function(ch){
+          var code = codeFor(ch);
+          if (code === null){ bad.set(ch, true); }
+          else { word.push({ glyph: CHART[code], code: code }); }
+        });
+        if (word.length) lineModel.push(word);
+      });
+      model.push(lineModel);
+    });
+
+    if (bad.size > 0){
+      errorEl.classList.add("show");
+      bad.forEach(function(_, ch){
+        var chip = document.createElement("span");
+        chip.className = "chip";
+        chip.textContent = showBad(ch);
+        badChips.appendChild(chip);
+      });
+      countEl.textContent = "";
+      return; // output stays blocked until removed
+    }
+
+    // Build the ribbon (numbers above each glyph) + count + plain sequence.
+    var letterCount = 0, gapCount = 0;
+    var seqParts = []; // per line string
+
+    model.forEach(function(lineModel){
+      var lineEl = document.createElement("div");
+      lineEl.className = "line";
+      var lineSeq = [];
+
+      lineModel.forEach(function(item){
+        if (item === null){
+          // space gap
+          gapCount++;
+          var gap = document.createElement("div");
+          gap.className = "gap";
+          var lab = document.createElement("span"); lab.className = "sp-label"; lab.textContent = "space";
+          var bar = document.createElement("span"); bar.className = "sp-bar";
+          gap.appendChild(lab); gap.appendChild(bar);
+          lineEl.appendChild(gap);
+          lineSeq.push("/");
+          return;
+        }
+        var wordEl = document.createElement("div");
+        wordEl.className = "word";
+        var nums = [];
+        item.forEach(function(cell){
+          letterCount++;
+          var c = document.createElement("div"); c.className = "cell";
+          var num = document.createElement("span"); num.className = "num"; num.textContent = fmt(cell.code);
+          var g = document.createElement("span"); g.className = "glyph"; g.textContent = cell.glyph;
+          c.appendChild(num); c.appendChild(g);
+          wordEl.appendChild(c);
+          nums.push(fmt(cell.code));
+        });
+        lineEl.appendChild(wordEl);
+        lineSeq.push(nums.join(" "));
+      });
+
+      ribbon.appendChild(lineEl);
+      // collapse "/" markers cleanly for the copy text
+      seqParts.push(lineSeq.join("  ").replace(/\s*\/\s*/g, "  /  ").trim());
+    });
+
+    // Plain sequence text + colored slashes in the visible block
+    var seqText = seqParts.join("\n");
+    clearNode(seqEl);
+    seqText.split("\n").forEach(function(ln, i){
+      if (i > 0) seqEl.appendChild(document.createTextNode("\n"));
+      ln.split("/").forEach(function(piece, j){
+        if (j > 0){
+          var s = document.createElement("span"); s.className = "slash"; s.textContent = "/";
+          seqEl.appendChild(s);
+        }
+        seqEl.appendChild(document.createTextNode(piece));
+      });
+    });
+    seqEl.dataset.copy = seqText;
+    seqBlock.classList.add("show");
+
+    countEl.innerHTML = "<b>" + letterCount + "</b> to stitch" +
+      (gapCount ? " · <b>" + gapCount + "</b> space" + (gapCount>1?"s":"") : "");
+  }
+
+  // Copy just the numbers
+  copyBtn.addEventListener("click", function(){
+    var txt = seqEl.dataset.copy || "";
+    function done(){
+      copyBtn.classList.add("copied");
+      copyBtn.textContent = "Copied";
+      setTimeout(function(){ copyBtn.classList.remove("copied"); copyBtn.textContent = "Copy numbers"; }, 1400);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(txt).then(done, function(){ fallbackCopy(txt); done(); });
+    } else { fallbackCopy(txt); done(); }
+  });
+  function fallbackCopy(txt){
+    var ta = document.createElement("textarea");
+    ta.value = txt; ta.style.position="fixed"; ta.style.opacity="0";
+    document.body.appendChild(ta); ta.select();
+    try{ document.execCommand("copy"); }catch(e){}
+    document.body.removeChild(ta);
+  }
+
+  // Build the reference chart
+  (function buildRef(){
+    var grid = document.getElementById("refGrid");
+    for (var n=1; n<=80; n++){
+      var cell = document.createElement("div"); cell.className = "ref-cell";
+      var num = document.createElement("span"); num.className = "num"; num.textContent = (n<10?"0"+n:n);
+      var g = document.createElement("span"); g.className = "glyph"; g.textContent = CHART[n];
+      cell.appendChild(num); cell.appendChild(g); grid.appendChild(cell);
+    }
+  })();
+
+  input.addEventListener("input", render);
+  padBox.addEventListener("change", render);
+  render();
+})();
+</script>
+</body>
+</html>
